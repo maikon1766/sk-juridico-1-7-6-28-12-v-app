@@ -53,7 +53,7 @@
       '$("lista").onclick=function(e){var c=e.target.closest("[data-i]");if(c)abrir(+c.dataset.i)};$("busca").oninput=pintar;$("volta").onclick=function(){fechar();try{history.back()}catch(e){}};\n' +
       'addEventListener("popstate",fechar);$("rec").onclick=function(){var f=atual&&vivos[atual.id];if(f)f.srcdoc=f.srcdoc};\n' +
       '$("arq").onchange=function(e){var f=e.target.files[0];e.target.value="";if(!f||!atual)return;try{vivos[atual.id].contentWindow.__hub.abrir(f,"A")}catch(er){alert("Esta ferramenta não aceitou o arquivo: "+er.message)}};\n' +
-      'pintar();if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){});})();\n<\/script>\n</body></html>\n';
+      'pintar();if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))(function(){return new Promise(function(){})})("sw.js").catch(function(){});})();\n<\/script>\n</body></html>\n';
   }
   const SW = (v, ids) => "const CACHE='versao-pronta-" + v + "';const B=['./','./index.html','./manifest.json'" + ids.map((i) => ",'./ferramentas/" + i + ".js'").join('') + "];\n" +
     "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(B)).then(()=>self.skipWaiting()))});\n" +

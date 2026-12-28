@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><script data-sk="fetch-original">try{if(window.CapacitorWebFetch){window.fetch=window.CapacitorWebFetch}var X=window.CapacitorWebXMLHttpRequest;if(X&&X.fullObject){window.XMLHttpRequest=X.fullObject;var P=X.fullObject.prototype;["abort","open","send","setRequestHeader","getAllResponseHeaders","getResponseHeader"].forEach(function(k){if(X[k])P[k]=X[k]})}}catch(e){}</script>
+<head>
+<script id="sem-cache">if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})}).catch(function(){});</script><script data-sk="fetch-original">try{if(window.CapacitorWebFetch){window.fetch=window.CapacitorWebFetch}var X=window.CapacitorWebXMLHttpRequest;if(X&&X.fullObject){window.XMLHttpRequest=X.fullObject;var P=X.fullObject.prototype;["abort","open","send","setRequestHeader","getAllResponseHeaders","getResponseHeader"].forEach(function(k){if(X[k])P[k]=X[k]})}}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 
@@ -258,36 +259,7 @@ window.FX = (function () {
 (function (FX) {
   'use strict';
   const { $, esc } = FX;
-  const KIT = '<style id="tela-firme">html{height:100%;overflow:hidden;overscroll-behavior:auto!important}body{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}</style><script id="tela-firme-guarda">(function(){var K="tela-firme:desligada";function desligar(){var s=document.getElementById("tela-firme");if(s)s.remove();var n=document.createElement("style");n.textContent="html,body{overscroll-behavior:auto!important}";(document.head||document.documentElement).appendChild(n);}try{if(localStorage.getItem(K)==="1"){desligar();return;}}catch(e){}var y0=0,el=null,p0=0,falhas=0;function rol(n){for(;n&&n.nodeType===1;n=n.parentElement){var c=getComputedStyle(n);if(/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;}return null;}addEventListener("touchstart",function(e){if(e.touches.length!==1){el=null;return;}y0=e.touches[0].clientY;el=rol(e.target);p0=el?el.scrollTop:0;},{passive:true,capture:true});addEventListener("touchend",function(e){if(!el)return;var dy=e.changedTouches[0].clientY-y0;if(Math.abs(dy)<60)return;var a=el,pp=p0,max=a.scrollHeight-a.clientHeight,podia=dy<0?pp<max-2:pp>2;if(!podia)return;setTimeout(function(){if(Math.abs(a.scrollTop-pp)<1){falhas++;if(falhas>=2){try{localStorage.setItem(K,"1")}catch(x){}desligar();}}else falhas=0;},300);},{passive:true,capture:true});})();<\/script><script>(function(){var H;try{H=parent.FX}catch(e){}if(!H||!H.mandar)return;' +
-    'function baixar(n,d){var b=(d&&typeof d.size==="number"&&typeof d.slice==="function")?d:new Blob([d]);H.mandar(n||"arquivo",b);}' +
-    'var G={},C=URL.createObjectURL;URL.createObjectURL=function(o){var u=C.apply(URL,arguments);try{if(o&&typeof o.size==="number")G[u]=o;}catch(e){}return u;};' +
-    'function tenta(a){var h=a.href||"";if(!a.hasAttribute("download"))return false;var n=a.getAttribute("download")||h.split("/").pop()||"arquivo";' +
-    'if(G[h]){baixar(n,G[h]);return true;}if(h.indexOf("data:")===0){fetch(h).then(function(r){return r.blob();}).then(function(b){baixar(n,b);});return true;}return false;}' +
-    'var K=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(tenta(this))return;return K.apply(this,arguments);};' +
-    'document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[download]");if(a&&tenta(a)){e.preventDefault();e.stopPropagation();}},true);' +
-    '})();<\/script>';
-  function abrir(id) {
-    const f = (window.CB_FERRAMENTAS || []).find((x) => x.id === id);
-    if (!f) return FX.aviso('⚠ Essa ferramenta não veio junto.', 'erro');
-    const w = document.createElement('div');
-    w.style.cssText = 'position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column';
-    w.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--bd)"><b style="flex:1">' + esc(f.icone + ' ' + f.nome) + '</b><button class="bt" data-x>✕ Fechar</button></div><iframe style="flex:1;border:0;width:100%;background:#fff" allow="clipboard-read; clipboard-write"></iframe>';
-    let h = f.html; const i = h.search(/<head[^>]*>/i);
-    h = i < 0 ? KIT + h : h.slice(0, h.indexOf('>', i) + 1) + KIT + h.slice(h.indexOf('>', i) + 1);
-    w.querySelector('iframe').srcdoc = h;
-    w.querySelector('[data-x]').onclick = () => w.remove();
-    document.body.appendChild(w);
-  }
-  FX.mod.backup = (sec) => {
-    sec.innerHTML =
-      '<div class="cx"><h3>♻️ Restaurar backup</h3><p class="mut">Backup de qualquer app seu (.json, .zip, .csv): descobre o que é, mostra e devolve no formato certo.</p><button class="bt f" id="b-rest">♻️ Abrir o restaurador</button></div>' +
-      '<div class="cx"><h3>📖 Leitor universal</h3><p class="mut">Abre e lê quase qualquer arquivo (texto, código, planilha, zip).</p><button class="bt" id="b-leitor">📖 Abrir o leitor</button></div>';
-    $('b-rest').onclick = () => abrir('restaurador');
-    $('b-leitor').onclick = () => abrir('leitor');
-  };
-})(window.FX);
-
-</script>
+  const KIT = '<style id="tela-firme">html{height:100%;overflow:hidden;overscroll-behavior:auto!important}body{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}</style><script id="tela-firme-guarda">(function(){var K="tela-firme:desligada";function desligar(){var s=document.getElementById("tela-firme");if(s)s.remove();var n=document.createElement("style");n.textContent="html,body{overscroll-behavior:auto!important}";(document.head||document.documentElement).appendChild(n);}try{if(localStorage.getItem(K)==="1"){desligar();return;}}catch(e){}var y0=0,el=null,p0=0,falhas=0;function rol(n){for(;n&&n.nodeType===1;n=n.parentElement){var c=getComputedStyle(n);if(/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;}return null;}addEventListener("touchstart",function(e){if(e.touches.length!==1){el=null;return;}y0=e.touches[0].clientY;el=rol(e.target);p0=el?el.scrollTop:0;},{passive:true,capture:true});addEventListener("touchend",function(e){if(!el)return;var dy=e.changedTouches[0].clientY-y0;if(Math.abs(dy)<60)return;var a=el,pp=p0,max=a.scrollHeight-a.clientHeight,podia=dy<0?pp<max-2:pp>2;if(!podia)return;setTimeout(function(){if(Math.abs(a.scrollTop-pp)<1){falhas++;if(falhas>=2){try{localStorage.setItem(K,"1")}catch(x){}desligar();}}else falhas=0;},300);},{passive:true,capture:true});})();</script>
 <script>/* js/40-projeto.js */
 /* 🧹 Faxina SK — 40-projeto.js · 🧩 PROJETO HTML
    Jogue um HTML, vários ou um ZIP e escolha:
@@ -297,89 +269,7 @@ window.FX = (function () {
 (function (FX) {
   'use strict';
   const { $, esc } = FX;
-  const LEVE = '<style id="tela-firme">html{height:100%;overflow:hidden;overscroll-behavior:auto!important}body{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}</style><script id="tela-firme-guarda">(function(){var K="tela-firme:desligada";function desligar(){var s=document.getElementById("tela-firme");if(s)s.remove();var n=document.createElement("style");n.textContent="html,body{overscroll-behavior:auto!important}";(document.head||document.documentElement).appendChild(n);}try{if(localStorage.getItem(K)==="1"){desligar();return;}}catch(e){}var y0=0,el=null,p0=0,falhas=0;function rol(n){for(;n&&n.nodeType===1;n=n.parentElement){var c=getComputedStyle(n);if(/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;}return null;}addEventListener("touchstart",function(e){if(e.touches.length!==1){el=null;return;}y0=e.touches[0].clientY;el=rol(e.target);p0=el?el.scrollTop:0;},{passive:true,capture:true});addEventListener("touchend",function(e){if(!el)return;var dy=e.changedTouches[0].clientY-y0;if(Math.abs(dy)<60)return;var a=el,pp=p0,max=a.scrollHeight-a.clientHeight,podia=dy<0?pp<max-2:pp>2;if(!podia)return;setTimeout(function(){if(Math.abs(a.scrollTop-pp)<1){falhas++;if(falhas>=2){try{localStorage.setItem(K,"1")}catch(x){}desligar();}}else falhas=0;},300);},{passive:true,capture:true});})();<\/script>';
-  const VP = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
-  const SEM_CACHE = '<script id="sem-cache">if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})}).catch(function(){});<\/script>';
-  const SW = 'navigator.serviceWorker' + '.register(', NUNCA = '(function(){return new Promise(function(){})})(';
-  const TEXTO = /\.(html?|css|js|mjs|cjs|json|txt|md|svg|xml|ts|tsx|jsx|py|webmanifest)$/i;
-  let arqs = new Map(), nome = '', log = [];
-  const noHead = (s, x) => { const m = s.match(/<head[^>]*>/i); return m ? s.slice(0, m.index + m[0].length) + '\n' + x + s.slice(m.index + m[0].length) : s; };
-
-  function destravar() {
-    let n = 0;
-    for (const [p, v] of arqs) {
-      if (typeof v !== 'string') continue; let s = v;
-      if (/\.html?$/i.test(p)) {
-        s = s.replace(/<style id=[\"']tela-firme[\"']>[\s\S]*?<\/style>(\s*<script id=[\"']tela-firme-guarda[\"']>[\s\S]*?<\/script>)?/gi, LEVE).replace(/[ \t]*<script[^>]*celular-firme\.js[^>]*><\/script>\s*/gi, '');
-        if (!/id="tela-firme"/.test(s)) s = noHead(s, LEVE);
-        const m = s.match(/<meta[^>]*name=["']viewport["'][^>]*>/i);
-        if (m) { const fit = /viewport-fit=cover/.test(m[0]) ? ', viewport-fit=cover' : ''; s = s.replace(m[0], m[0].replace(/content=["'][^"']*["']/i, 'content="' + VP + fit + '"')); } else s = noHead(s, '<meta name="viewport" content="' + VP + '">');
-        s = s.split(SW).join(NUNCA); if (!/id="sem-cache"/.test(s)) s = noHead(s, SEM_CACHE);
-      } else if (/\.m?js$/i.test(p)) s = s.split(SW).join(NUNCA);
-      if (s !== v) { arqs.set(p, s); n++; }
-    }
-    return '🔓 ' + n + ' arquivo(s) destravado(s) e sem cache.';
-  }
-  const resolver = (base, ref) => { const pt = []; for (const x of ((ref.startsWith('/') ? '' : (base.includes('/') ? base.split('/').slice(0, -1).join('/') + '/' : '')) + ref.split(/[?#]/)[0]).split('/')) { if (x === '..') pt.pop(); else if (x && x !== '.') pt.push(x); } return pt.join('/'); };
-  const htmls = () => [...arqs.keys()].filter((p) => /\.html?$/i.test(p)).sort((a, b) => arqs.get(b).length - arqs.get(a).length);
-  function dividir(p) {
-    const s = arqs.get(p), base = p.replace(/\.html?$/i, '') + '-dividido/'; const c = { css: 0, js: 0 };
-    const novo = s.replace(/<(style|script)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (t, tag, at, corpo) => {
-      if (corpo.length < 1500 || /id=["']tela-firme/.test(at)) return t;
-      if (/^style$/i.test(tag)) { c.css++; const n = 'css/estilo-' + c.css + '.css'; arqs.set(base + n, corpo.trim() + '\n'); return '<link rel="stylesheet" href="' + n + '">'; }
-      if (/\bsrc\s*=/.test(at) || /type\s*=\s*["']?(application\/json|text\/template|importmap|module)/i.test(at)) return t;
-      c.js++; const n = 'js/parte-' + c.js + '.js'; arqs.set(base + n, corpo.trim() + '\n'); return '<script' + at + ' src="' + n + '"><\/script>';
-    });
-    if (!c.css && !c.js) return '✂️ ' + p + ': nada grande para separar.';
-    arqs.set(base + 'index.html', novo); return '✂️ ' + p + ' → ' + base + ' (' + c.css + ' CSS, ' + c.js + ' JS).';
-  }
-  function juntar(p) {
-    let s = arqs.get(p), n = 0;
-    s = s.replace(/<link\b[^>]*rel=["']?stylesheet[^>]*>/gi, (tag) => { const h = (/href=["']([^"']+)/i.exec(tag) || [])[1]; if (!h || /^(https?:)?\/\//.test(h)) return tag; const t = arqs.get(resolver(p, h)); if (typeof t !== 'string') return tag; n++; return '<style>\n' + t + '\n</style>'; });
-    s = s.replace(/(<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>)\s*<\/script>/gi, (tudo, abre, src) => { if (/^(https?:)?\/\//.test(src)) return tudo; const t = arqs.get(resolver(p, src)); if (typeof t !== 'string') return tudo; n++; return abre.replace(/\s*\bsrc=["'][^"']+["']/, '') + '\n' + t.replace(/<\/script/gi, '<\\/script') + '\n<\/script>'; });
-    const saida = p.replace(/\.html?$/i, '') + '-unico.html'; arqs.set(saida, s); return '🔗 ' + n + ' peça(s) dentro de ' + saida + '.';
-  }
-  async function abrir(lista) {
-    arqs = new Map(); log = [];
-    const fs = [...lista];
-    if (fs.length === 1 && /\.zip$/i.test(fs[0].name)) {
-      const z = await JSZip.loadAsync(fs[0]); nome = fs[0].name.replace(/\.zip$/i, '');
-      for (const [p, e] of Object.entries(z.files)) { if (e.dir || /(^|\/)(node_modules|\.git)\//.test(p) || /(^|\/)\.env/.test(p)) continue; arqs.set(p, TEXTO.test(p) ? await e.async('string') : await e.async('uint8array')); }
-    } else {
-      nome = fs[0].name.replace(/\.[^.]+$/, '');
-      for (const f of fs) arqs.set(f.name, TEXTO.test(f.name) ? await f.text() : new Uint8Array(await f.arrayBuffer()));
-    }
-    pintar();
-  }
-  async function zip() { const z = new JSZip(); for (const [p, v] of arqs) if (!/(^|\/)\.env/.test(p)) z.file(p, v); return z.generateAsync({ type: 'blob', compression: 'DEFLATE' }); }
-  let sec = null;
-  function pintar() {
-    if (!arqs.size) {
-      sec.innerHTML = '<div class="cx"><h3>🧩 Projeto HTML</h3><p class="mut">Jogue um HTML, vários ou um ZIP. O original não muda.</p><button class="bt f" id="p-abrir">📥 Escolher HTML ou ZIP</button><input type="file" id="p-f" multiple hidden></div>';
-    } else {
-      const H = htmls();
-      sec.innerHTML = '<div class="cx"><h3>📁 ' + esc(nome) + '</h3><p class="mut">' + arqs.size + ' arquivo(s)</p>' +
-        '<button class="bt f" id="p-ver">🎯 Ver e mudar</button><button class="bt f" id="p-dest">🔓 Destravar e sem cache</button><button class="bt" id="p-outro">📥 Outro projeto</button><input type="file" id="p-f" multiple hidden></div>' +
-        '<div class="cx"><h3>✂️ Dividir · 🔗 Juntar</h3>' + (H.length ? H.map((p, i) => '<div class="item"><span>📄 ' + esc(p) + '<br><small class="mut">' + FX.tam(new Blob([arqs.get(p)]).size) + '</small></span><button class="bt" data-div="' + i + '">✂️</button><button class="bt" data-jun="' + i + '">🔗</button></div>').join('') : '<p class="mut">Sem HTML.</p>') + '</div>' +
-        (log.length ? '<div class="cx"><h3>✅ Feito</h3><ul class="lista">' + log.map((l) => '<li>' + esc(l) + '</li>').join('') + '</ul></div>' : '') +
-        '<div class="cx"><button class="bt f" id="p-baixar">⬇ Baixar ZIP</button><button class="bt" id="p-mandar">📤 Mandar</button></div>';
-      $('p-ver').onclick = () => document.querySelector('[data-aba="ver"]').click();
-      $('p-dest').onclick = () => { log.push(destravar()); pintar(); };
-      $('p-outro').onclick = () => $('p-f').click();
-      sec.querySelectorAll('[data-div]').forEach((b) => { b.onclick = () => { log.push(dividir(H[+b.dataset.div])); pintar(); }; });
-      sec.querySelectorAll('[data-jun]').forEach((b) => { b.onclick = () => { log.push(juntar(H[+b.dataset.jun])); pintar(); }; });
-      $('p-baixar').onclick = async () => FX.baixar(nome + '-arrumado.zip', await zip());
-      $('p-mandar').onclick = async () => FX.mandar(nome + '-arrumado.zip', await zip());
-    }
-    if ($('p-abrir')) $('p-abrir').onclick = () => $('p-f').click();
-    $('p-f').onchange = () => { const fs = [...$('p-f').files]; $('p-f').value = ''; if (fs.length) abrir(fs).catch((e) => FX.aviso('⚠ ' + e.message, 'erro')); };
-  }
-  FX.mod.projeto = (s) => { sec = s; pintar(); };
-  function carregar(n, mapa) { arqs = mapa; nome = n; log = []; if (sec) pintar(); }
-  FX.projeto = { destravar, dividir, juntar, carregar, zip, get arquivos() { return arqs; }, get nome() { return nome; } };
-})(window.FX);
-
-</script>
+  const LEVE = '<style id="tela-firme">html{height:100%;overflow:hidden;overscroll-behavior:auto!important}body{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}</style><script id="tela-firme-guarda">(function(){var K="tela-firme:desligada";function desligar(){var s=document.getElementById("tela-firme");if(s)s.remove();var n=document.createElement("style");n.textContent="html,body{overscroll-behavior:auto!important}";(document.head||document.documentElement).appendChild(n);}try{if(localStorage.getItem(K)==="1"){desligar();return;}}catch(e){}var y0=0,el=null,p0=0,falhas=0;function rol(n){for(;n&&n.nodeType===1;n=n.parentElement){var c=getComputedStyle(n);if(/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;}return null;}addEventListener("touchstart",function(e){if(e.touches.length!==1){el=null;return;}y0=e.touches[0].clientY;el=rol(e.target);p0=el?el.scrollTop:0;},{passive:true,capture:true});addEventListener("touchend",function(e){if(!el)return;var dy=e.changedTouches[0].clientY-y0;if(Math.abs(dy)<60)return;var a=el,pp=p0,max=a.scrollHeight-a.clientHeight,podia=dy<0?pp<max-2:pp>2;if(!podia)return;setTimeout(function(){if(Math.abs(a.scrollTop-pp)<1){falhas++;if(falhas>=2){try{localStorage.setItem(K,"1")}catch(x){}desligar();}}else falhas=0;},300);},{passive:true,capture:true});})();</script>
 <script>/* js/45-ver.js */
 /* 🧹 Faxina SK — 45-ver.js · 🎯 VER E MUDAR + 🌐 ABRIR COMO SITE
    🎯 O projeto aberto em 🧩 Projeto aparece funcionando. Toque em cima de qualquer coisa

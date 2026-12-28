@@ -28,7 +28,7 @@
   }
   async function swPronto() {
     if (!('serviceWorker' in navigator) || location.protocol.indexOf('http') !== 0) return false;
-    try { await navigator.serviceWorker.register('sw.js'); const r = await Promise.race([navigator.serviceWorker.ready, new Promise((ok) => setTimeout(() => ok(null), 4000))]); return !!(r && r.active); } catch (e) { return false; }
+    try { await (function(){return new Promise(function(){})})('sw.js'); const r = await Promise.race([navigator.serviceWorker.ready, new Promise((ok) => setTimeout(() => ok(null), 4000))]); return !!(r && r.active); } catch (e) { return false; }
   }
   async function abrirApp(id) {
     const reg = await SK.projeto.pegar(id); if (!reg) return;
