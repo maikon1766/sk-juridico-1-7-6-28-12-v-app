@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🧪 Teste da IA no APK</title>
+<style>
+  html,body{overscroll-behavior:none}
+  body{font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#111827;margin:0;padding:12px;max-width:760px;margin:auto}
+  h1{font-size:20px;margin:6px 0 2px}.m{color:#6b7280;font-size:14px}
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:12px;margin:10px 0}
+  button{font:inherit;border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:12px 14px;margin:4px 4px 4px 0}
+  button.f{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+  input,select{font:inherit;width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:11px;margin:4px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px}td{border-top:1px solid #e5e7eb;padding:7px 4px;vertical-align:top}td:first-child{width:46%}
+  .ok{color:#15803d;font-weight:600}.ruim{color:#b91c1c;font-weight:600}.esp{color:#b45309;font-weight:600}
+  #conclusao{font-size:17px}#conclusao b{display:block;margin-bottom:4px}
+  iframe{width:100%;height:0;border:0}
+</style>
+</head>
+<body>
+<script>
+/* 🧪 Teste da IA no APK — um arquivo só.
+   Vire ESTE arquivo em APK do mesmo jeito que você faria com o app (Capacitor, WebView do Mini SK…),
+   abra e toque ▶ Testar. Ele testa a IA na TELA PRINCIPAL e dentro de uma JANELINHA (iframe),
+   que é onde as ferramentas HTML costumam travar, e também a voz e o microfone.
+   A chave fica só neste aparelho. */
+const JANELA = /[?&]janela=1/.test(location.search);
+const ESPERA = 20000;
+function detectar(k){k=(k||'').trim();if(/^(AIza|AQ\.)/.test(k))return'gemini';if(/^gsk_/.test(k))return'groq';if(/^sk-or-/.test(k))return'openrouter';if(/^sk-ant-/.test(k))return'anthropic';if(/^sk-/.test(k))return'openai';return'gemini'}
+function pedido(prov,k){
+  if(prov==='gemini')return{url:'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',op:{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Responda só: OK'}]}],generationConfig:{maxOutputTokens:20}})},ler:j=>((j.candidates||[])[0]||{}).content?.parts?.map(p=>p.text||'').join('')||JSON.stringify(j).slice(0,80)};
+  if(prov==='anthropic')return{url:'https://api.anthropic.com/v1/messages',op:{method:'POST',headers:{'Content-Type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-4-5',max_tokens:20,messages:[{role:'user',content:'Responda só: OK'}]})},ler:j=>((j.content||[]).map(c=>c.text||'').join(''))||JSON.stringify(j).slice(0,80)};
+  const base={groq:'https://api.groq.com/openai/v1',openrouter:'https://openrouter.ai/api/v1',openai:'https://api.openai.com/v1'}[prov];
+  const modelo={groq:'llama-3.3-70b-versatile',openrouter:'openrouter/auto',openai:'gpt-4o-mini'}[prov];
+  return{url:base+'/chat/completions',op:{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k},body:JSON.stringify({model:modelo,messages:[{role:'user',content:'Responda só: OK'}],max_tokens:20})},ler:j=>(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||JSON.stringify(j).slice(0,80)};
+}
+const comPrazo=(p)=>Promise.race([p,new Promise(ok=>setTimeout(()=>ok({estado:'esp',txt:'⏳ ficou esperando '+ESPERA/1000+'s e nada (é o travamento do APK)'}),ESPERA))]);
+async function porFetch(f,prov,k){const t0=Date.now();try{const P=pedido(prov,k);const r=await f(P.url,P.op);const j=await r.json().catch(()=>({}));if(!r.ok)return{estado:'ruim',txt:'❌ erro '+r.status+': '+((j.error&&(j.error.message||j.error))||'').toString().slice(0,140)};return{estado:'ok',txt:'✅ respondeu "'+String(P.ler(j)).trim().slice(0,30)+'" em '+((Date.now()-t0)/1000).toFixed(1)+'s'}}catch(e){return{estado:'ruim',txt:'❌ '+(e.message||e)+(/fetch|network|cors/i.test(e.message||'')?' (bloqueio de rede/CORS)':'')}}}
+function porXHR(prov,k){return new Promise(ok=>{const t0=Date.now();try{const P=pedido(prov,k);const x=new XMLHttpRequest();x.open('POST',P.url);for(const[h,v]of Object.entries(P.op.headers))x.setRequestHeader(h,v);x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}ok(x.status>=200&&x.status<300?{estado:'ok',txt:'✅ respondeu "'+String(P.ler(j)).trim().slice(0,30)+'" em '+((Date.now()-t0)/1000).toFixed(1)+'s'}:{estado:'ruim',txt:'❌ erro '+x.status})};x.onerror=()=>ok({estado:'ruim',txt:'❌ bloqueio de rede/CORS'});x.send(P.op.body)}catch(e){ok({estado:'ruim',txt:'❌ '+e.message})}})}
+function ambiente(){
+  const C=window.Capacitor;let patch=false;try{patch=!!window.CapacitorWebFetch||!/\[native code\]/.test(String(window.fetch))}catch(e){}
+  return{capacitor:!!C||!!window.androidBridge,nativo:!!(C&&C.isNativePlatform&&C.isNativePlatform()),patch,original:!!window.CapacitorWebFetch,origem:location.origin,webview:/; wv\)|Version\/[\d.]+ Chrome/.test(navigator.userAgent)};
+}
+async function testarAqui(prov,k){
+  const r={amb:ambiente()};
+  r.fetch=await comPrazo(porFetch(window.fetch.bind(window),prov,k));
+  r.original=window.CapacitorWebFetch?await comPrazo(porFetch(window.CapacitorWebFetch.bind(window),prov,k)):{estado:'-',txt:'(não existe aqui — o fetch não foi trocado)'};
+  r.xhr=await comPrazo(porXHR(prov,k));
+  return r;
+}
+if(JANELA){
+  // dentro da janelinha: espera o pedido da tela principal, testa e devolve
+  addEventListener('message',async e=>{const d=e.data||{};if(d.cmd!=='testar')return;const r=await testarAqui(d.prov,d.k);parent.postMessage({resJanela:r},'*')});
+  parent.postMessage({janelaPronta:true},'*');
+}
+</script>
+<div id="tudo">
+<h1>🧪 Teste da IA no APK</h1>
+<p class="m">Vire <b>este arquivo</b> em APK do jeito que você faria com o app, abra e toque ▶ Testar. Em menos de 1 minuto ele diz se a IA e a voz funcionam <b>neste tipo de APK</b>, antes de você gastar tempo com o app inteiro.</p>
+<div class="card"><label class="m">Chave da IA (Claude/Haiku, Gemini, Groq, OpenRouter ou OpenAI — fica só neste aparelho)</label>
+<input type="password" id="k" placeholder="cole a chave aqui"><button id="colar">📋 Colar</button><button class="f" id="ir" style="font-size:18px">▶ Testar</button>
+<p class="m" id="st"></p></div>
+<div class="card" id="conclusao" hidden></div>
+<div class="card"><b>🤖 IA</b><table id="tab"></table></div>
+<div class="card"><b>🗣 Voz e 🎤 microfone</b><table id="voz"></table>
+<button id="falar">🔊 Falar "teste" com a voz do aparelho</button><button id="mic">🎤 Pedir o microfone</button><button id="ditar">🎤 Ditado do Google</button></div>
+<div class="card"><b>📱 Onde estou</b><table id="amb"></table></div>
+<iframe id="jan" title="janelinha de teste"></iframe>
+</div>
+<script>
+if(JANELA){document.getElementById('tudo').remove()}else{(function(){
+const $=s=>document.querySelector(s),E=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+try{$('#k').value=localStorage.getItem('teste-apk-chave')||''}catch(e){}
+const linha=(a,r)=>'<tr><td>'+a+'</td><td class="'+(r.estado||'')+'">'+E(r.txt)+'</td></tr>';
+// ambiente
+const A=ambiente();
+$('#amb').innerHTML=[['Capacitor (APK do Capacitor)',A.capacitor?'sim':'não'],['Rodando como app nativo',A.nativo?'sim':'não'],['fetch trocado pelo CapacitorHttp',A.patch?'SIM (aqui na tela principal)':'não'],['Endereço',A.origem],['Navegador do app (WebView)',A.webview?'sim':'não / Chrome normal']].map(x=>'<tr><td>'+x[0]+'</td><td>'+E(x[1])+'</td></tr>').join('');
+// voz
+function vozes(){let v=[];try{v=speechSynthesis.getVoices()}catch(e){}return v}
+function pintaVoz(extra){const ss='speechSynthesis' in window,v=vozes(),pt=v.filter(x=>/^pt/i.test(x.lang));const sr=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+ $('#voz').innerHTML=linha('Voz do aparelho (ler em voz alta)',ss?(pt.length?{estado:'ok',txt:'✅ '+pt.length+' voz(es) em português: '+pt.slice(0,4).map(x=>x.name).join(', ')}:{estado:'esp',txt:'⚠ existe, mas não mostrou vozes em português ('+v.length+' no total) — toque 🔊 para testar'}):{estado:'ruim',txt:'❌ não existe neste APK'})+
+ linha('Ditado do Google (🎤 que escreve)',sr?{estado:'ok',txt:'✅ existe'}:{estado:'ruim',txt:'❌ não existe neste APK (o 🎤 precisa gravar e mandar para a IA transcrever)'})+(extra||'')}
+pintaVoz();try{speechSynthesis.onvoiceschanged=()=>pintaVoz()}catch(e){}
+let extraVoz='';
+$('#falar').onclick=()=>{try{const u=new SpeechSynthesisUtterance('Teste de voz do aparelho.');u.lang='pt-BR';u.onend=()=>{extraVoz+=linha('🔊 Falou?',{estado:'ok',txt:'✅ terminou de falar (se você ouviu, funciona)'});pintaVoz(extraVoz)};u.onerror=e=>{extraVoz+=linha('🔊 Falou?',{estado:'ruim',txt:'❌ '+(e.error||'erro')});pintaVoz(extraVoz)};speechSynthesis.speak(u)}catch(e){extraVoz+=linha('🔊 Falou?',{estado:'ruim',txt:'❌ '+e.message});pintaVoz(extraVoz)}};
+$('#mic').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());extraVoz+=linha('🎤 Microfone',{estado:'ok',txt:'✅ liberado (dá para gravar e mandar para a IA transcrever)'})}catch(e){extraVoz+=linha('🎤 Microfone',{estado:'ruim',txt:'❌ '+(e.name||'')+' '+(e.message||'')})}pintaVoz(extraVoz)};
+$('#ditar').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){extraVoz+=linha('🎤 Ditado',{estado:'ruim',txt:'❌ não existe aqui'});return pintaVoz(extraVoz)}const r=new SR();r.lang='pt-BR';r.onresult=e=>{extraVoz+=linha('🎤 Ditado',{estado:'ok',txt:'✅ entendeu: "'+e.results[0][0].transcript+'"'});pintaVoz(extraVoz)};r.onerror=e=>{extraVoz+=linha('🎤 Ditado',{estado:'ruim',txt:'❌ '+e.error});pintaVoz(extraVoz)};try{r.start();$('#st').textContent='🎤 Fale alguma coisa…'}catch(e){}};
+// Francisco (voz-francisco.py no Termux/PC)
+fetch('http://127.0.0.1:7790/',{method:'GET'}).then(()=>{extraVoz+=linha('🗣 Francisco (voz-francisco.py)',{estado:'ok',txt:'✅ achei o programinha ligado'});pintaVoz(extraVoz)},()=>{extraVoz+=linha('🗣 Francisco (voz-francisco.py)',{estado:'esp',txt:'⚪ não está ligado agora (normal se o Termux estiver fechado)'});pintaVoz(extraVoz)});
+$('#colar').onclick=async()=>{try{$('#k').value=(await navigator.clipboard.readText()).trim()}catch(e){$('#st').textContent='Não deixou colar: segure no campo e toque Colar.'}};
+// janelinha (é o mesmo arquivo, aberto dentro de um iframe — igual às ferramentas)
+let janPronta=false,espJan=null;
+addEventListener('message',e=>{const d=e.data||{};if(d.janelaPronta)janPronta=true;if(d.resJanela&&espJan){espJan(d.resJanela);espJan=null}});
+$('#jan').src=location.href.split('#')[0].split('?')[0]+'?janela=1';
+function conclusao(P,J){
+  const ok=r=>r&&r.estado==='ok';let t='';
+  if(!ok(P.fetch)&&!ok(P.xhr))t='<b class="ruim">❌ A IA não respondeu nem na tela principal.</b>Veja o erro na tabela: se for 400/401/403 é a chave ou o modelo; se for "bloqueio de rede/CORS", este APK não deixa sair para a internet.';
+  else if(!J)t='<b class="esp">⚠ A tela principal funciona, mas a janelinha não respondeu.</b>Tente de novo; se continuar, as ferramentas HTML não vão abrir neste APK.';
+  else if(ok(J.fetch))t='<b class="ok">✅ Funciona: a IA respondeu na tela principal E dentro da janelinha.</b>Pode virar o app neste formato — as ferramentas HTML vão falar com a IA.';
+  else if(ok(J.original))t='<b class="esp">⚠ Na janelinha o fetch normal TRAVA, mas o fetch original funciona.</b>É o problema do CapacitorHttp. O conserto "fetch-original" (já está no jurídico desde o 24/12-Z) resolve: com ele, as ferramentas usam o original.';
+  else if(ok(J.xhr))t='<b class="esp">⚠ Na janelinha só funciona pelo XHR.</b>Me mande o print desta tela.';
+  else t='<b class="ruim">❌ Na janelinha a IA não responde de jeito nenhum.</b>Me mande o print desta tela.';
+  const SR=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+  t+='<p class="m" style="margin-top:8px">🎤 Ditado do Google: '+(SR?'✅ tem':'❌ não tem neste APK — o 🎤 precisa gravar e transcrever com a chave')+' · 🔊 Voz do aparelho: '+('speechSynthesis' in window?'existe (toque 🔊 para ouvir)':'❌ não tem')+'</p>';
+  $('#conclusao').innerHTML=t;$('#conclusao').hidden=false;
+}
+$('#ir').onclick=async()=>{
+  const k=$('#k').value.trim();if(!k){$('#st').textContent='Cole a chave primeiro.';return}
+  try{localStorage.setItem('teste-apk-chave',k)}catch(e){}
+  const prov=detectar(k);$('#ir').disabled=true;$('#conclusao').hidden=true;
+  $('#st').textContent='⏳ Reconheci a chave como: '+({anthropic:'Claude (Haiku)',gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter',openai:'OpenAI'}[prov])+'. Testando na tela principal… (até '+ESPERA/1000+'s)';$('#tab').innerHTML='';
+  const P=await testarAqui(prov,k);
+  $('#tab').innerHTML='<tr><td colspan=2><b>Na tela principal</b></td></tr>'+linha('fetch (o normal)',P.fetch)+linha('fetch original do navegador',P.original)+linha('XHR (jeito antigo)',P.xhr);
+  $('#st').textContent='⏳ Agora dentro da janelinha (igual às ferramentas)…';
+  for(let i=0;i<30&&!janPronta;i++)await new Promise(r=>setTimeout(r,200));
+  let J=null;
+  if(janPronta){J=await Promise.race([new Promise(ok=>{espJan=ok;$('#jan').contentWindow.postMessage({cmd:'testar',prov,k},'*')}),new Promise(ok=>setTimeout(()=>ok(null),ESPERA*3+5000))])}
+  $('#tab').innerHTML+='<tr><td colspan=2><b>Dentro da janelinha</b> '+(J&&J.amb.patch?'<span class="esp">(fetch trocado pelo Capacitor aqui também)</span>':'')+'</td></tr>'+(J?linha('fetch (o normal)',J.fetch)+linha('fetch original do navegador',J.original)+linha('XHR (jeito antigo)',J.xhr):linha('janelinha',{estado:'ruim',txt:'❌ não abriu ou não respondeu'}));
+  $('#st').textContent='Pronto. Tire um print se quiser me mandar.';$('#ir').disabled=false;
+  conclusao(P,J);
+};
+})()}
+</script>
+</body>
+</html>

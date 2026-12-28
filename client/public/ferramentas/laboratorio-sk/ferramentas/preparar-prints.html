@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script data-sk="fetch-original">try{if(window.CapacitorWebFetch){window.fetch=window.CapacitorWebFetch}var X=window.CapacitorWebXMLHttpRequest;if(X&&X.fullObject){window.XMLHttpRequest=X.fullObject;var P=X.fullObject.prototype;["abort","open","send","setRequestHeader","getAllResponseHeaders","getResponseHeader"].forEach(function(k){if(X[k])P[k]=X[k]})}}catch(e){}</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Preparar Prints para IA</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 16px;
+    font-size: 16px;
+  }
+  h1 { text-align: center; color: #7c3aed; font-size: 1.4rem; margin-bottom: 4px; }
+  .subtitulo { text-align: center; color: #94a3b8; font-size: 0.85rem; margin-bottom: 20px; }
+
+  .abas {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .aba {
+    flex: 1;
+    padding: 10px 8px;
+    background: #1e293b;
+    border: 2px solid #334155;
+    border-radius: 10px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: #94a3b8;
+    transition: all 0.2s;
+  }
+  .aba.ativa {
+    background: #7c3aed;
+    border-color: #7c3aed;
+    color: white;
+    font-weight: bold;
+  }
+  .secao { display: none; }
+  .secao.visivel { display: block; }
+
+  .card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-titulo {
+    font-weight: bold;
+    color: #c4b5fd;
+    margin-bottom: 12px;
+    font-size: 1rem;
+  }
+
+  .btn {
+    display: inline-block;
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: bold;
+    transition: all 0.2s;
+    margin: 4px 4px 4px 0;
+  }
+  .btn-roxo { background: #7c3aed; color: white; }
+  .btn-roxo:hover { background: #6d28d9; }
+  .btn-verde { background: #16a34a; color: white; }
+  .btn-verde:hover { background: #15803d; }
+  .btn-cinza { background: #334155; color: #94a3b8; }
+  .btn-cinza:hover { background: #475569; }
+  .btn-vermelho { background: #dc2626; color: white; }
+
+  /* ZONA DE SOLTAR */
+  .zona-drop {
+    border: 3px dashed #334155;
+    border-radius: 14px;
+    padding: 30px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 12px;
+  }
+  .zona-drop:hover, .zona-drop.arrastando {
+    border-color: #7c3aed;
+    background: #1e1b4b;
+  }
+  .zona-drop-icone { font-size: 2.5rem; margin-bottom: 8px; }
+  .zona-drop-texto { color: #94a3b8; font-size: 0.9rem; }
+  .zona-drop-texto strong { color: #c4b5fd; }
+
+  /* GRADE DE IMAGENS */
+  .grade-imagens {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .item-imagem {
+    background: #0f172a;
+    border: 2px solid #334155;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+  .item-imagem img {
+    width: 100%;
+    height: 90px;
+    object-fit: cover;
+    display: block;
+  }
+  .item-imagem .nome {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    padding: 4px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-imagem .remover {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: #dc2626;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    font-size: 0.7rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .item-imagem .numero {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    background: #7c3aed;
+    color: white;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    font-size: 0.7rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* OPÇÕES */
+  .opcoes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .opcao-item {
+    background: #0f172a;
+    border: 2px solid #334155;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .opcao-item label {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    display: block;
+    margin-bottom: 4px;
+  }
+  select, input[type="range"] {
+    width: 100%;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    color: #e2e8f0;
+    padding: 6px 8px;
+    font-size: 0.85rem;
+  }
+  .valor-range {
+    font-size: 0.8rem;
+    color: #c4b5fd;
+    text-align: right;
+    margin-top: 2px;
+  }
+
+  /* RESULTADO */
+  .resultado-box {
+    background: #0f172a;
+    border: 2px solid #22c55e;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 12px;
+    display: none;
+  }
+  .resultado-box.visivel { display: block; }
+  .resultado-info {
+    font-size: 0.85rem;
+    color: #86efac;
+    margin-bottom: 10px;
+    font-weight: bold;
+  }
+
+  textarea {
+    width: 100%;
+    background: #0f172a;
+    border: 2px solid #334155;
+    border-radius: 8px;
+    color: #e2e8f0;
+    padding: 10px;
+    font-size: 0.78rem;
+    font-family: monospace;
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+  }
+
+  /* CANVAS OCULTO */
+  canvas { display: none; }
+
+  /* PROGRESSO */
+  .progresso {
+    background: #334155;
+    border-radius: 10px;
+    height: 8px;
+    margin: 8px 0;
+    overflow: hidden;
+    display: none;
+  }
+  .progresso-barra {
+    background: #7c3aed;
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.3s;
+  }
+  .progresso-texto {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+
+  /* MOSAICO PREVIEW */
+  .mosaico-preview {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    margin-bottom: 8px;
+  }
+
+  .instrucao {
+    background: #1e1b4b;
+    border: 1px solid #7c3aed;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+    color: #c4b5fd;
+  }
+
+  .rodape {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #475569;
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid #1e293b;
+  }
+</style>
+</head>
+<body>
+
+<h1>🖼️ Preparar Prints para IA</h1>
+<p class="subtitulo">Junte vários prints em um só ou converta para texto — para mandar para a IA de uma vez</p>
+
+<div class="abas">
+  <div class="aba ativa" onclick="trocarAba('mosaico', this)">🖼️ Juntar em 1</div>
+  <div class="aba" onclick="trocarAba('reduzir', this)">📦 Reduzir</div>
+  <div class="aba" onclick="trocarAba('base64', this)">💻 Para Código</div>
+</div>
+
+<!-- ===== ABA MOSAICO ===== -->
+<div id="mosaico" class="secao visivel">
+
+  <div class="instrucao">
+    💡 <strong>Como usar:</strong> Importe vários prints → ele junta tudo em <strong>1 imagem só</strong> → você manda essa imagem para a IA de uma vez!
+  </div>
+
+  <div class="card">
+    <div class="card-titulo">📥 Importe os prints</div>
+
+    <div class="zona-drop" id="zona-mosaico"
+      onclick="document.getElementById('input-mosaico').click()"
+      ondragover="event.preventDefault(); this.classList.add('arrastando')"
+      ondragleave="this.classList.remove('arrastando')"
+      ondrop="soltarArquivos(event, 'mosaico')">
+      <div class="zona-drop-icone">📸</div>
+      <div class="zona-drop-texto">
+        <strong>Toque aqui para importar</strong><br>
+        ou arraste as imagens<br>
+        <span style="font-size:0.75rem;">PNG, JPG, WEBP — vários de uma vez</span>
+      </div>
+    </div>
+    <input type="file" id="input-mosaico" accept="image/*" multiple style="display:none" onchange="adicionarImagens(this.files, 'mosaico')">
+
+    <div id="grade-mosaico" class="grade-imagens"></div>
+
+    <div id="controles-mosaico" style="display:none;">
+      <div class="opcoes-grid">
+        <div class="opcao-item">
+          <label>📐 Colunas</label>
+          <select id="colunas-mosaico">
+            <option value="1">1 coluna</option>
+            <option value="2" selected>2 colunas</option>
+            <option value="3">3 colunas</option>
+          </select>
+        </div>
+        <div class="opcao-item">
+          <label>📏 Largura máxima</label>
+          <select id="largura-mosaico">
+            <option value="600">600px (menor)</option>
+            <option value="900" selected>900px (médio)</option>
+            <option value="1200">1200px (maior)</option>
+          </select>
+        </div>
+        <div class="opcao-item">
+          <label>🎨 Qualidade</label>
+          <input type="range" id="qualidade-mosaico" min="30" max="95" value="75"
+            oninput="document.getElementById('val-qualidade-mosaico').textContent = this.value + '%'">
+          <div class="valor-range" id="val-qualidade-mosaico">75%</div>
+        </div>
+        <div class="opcao-item">
+          <label>🏷️ Numerar prints</label>
+          <select id="numerar-mosaico">
+            <option value="sim" selected>Sim — numera cada um</option>
+            <option value="nao">Não</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-roxo" onclick="gerarMosaico()">🖼️ Juntar tudo em 1 imagem</button>
+      <button class="btn btn-cinza" onclick="limparImagens('mosaico')">🗑️ Limpar</button>
+    </div>
+
+    <div id="progresso-mosaico" class="progresso">
+      <div class="progresso-barra" id="barra-mosaico" style="width:0%"></div>
+    </div>
+
+    <div id="resultado-mosaico" class="resultado-box">
+      <div class="resultado-info" id="info-mosaico"></div>
+      <canvas id="canvas-mosaico"></canvas>
+      <img id="preview-mosaico" class="mosaico-preview" alt="Mosaico gerado">
+      <div style="margin-top:8px;">
+        <button class="btn btn-verde" onclick="baixarMosaico()">⬇️ Baixar imagem</button>
+        <button class="btn btn-roxo" onclick="copiarMosaicoBase64()">📋 Copiar como código</button>
+      </div>
+      <div style="font-size:0.8rem; color:#94a3b8; margin-top:8px;">
+        💡 Baixe e mande para a IA — ou copie como código para colar direto no chat
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== ABA REDUZIR ===== -->
+<div id="reduzir" class="secao">
+
+  <div class="instrucao">
+    💡 <strong>Como usar:</strong> Importe prints grandes → reduz o tamanho → manda cada um separado mas menor, sem perder o que a IA precisa ver.
+  </div>
+
+  <div class="card">
+    <div class="card-titulo">📥 Importe os prints para reduzir</div>
+
+    <div class="zona-drop" id="zona-reduzir"
+      onclick="document.getElementById('input-reduzir').click()"
+      ondragover="event.preventDefault(); this.classList.add('arrastando')"
+      ondragleave="this.classList.remove('arrastando')"
+      ondrop="soltarArquivos(event, 'reduzir')">
+      <div class="zona-drop-icone">📦</div>
+      <div class="zona-drop-texto">
+        <strong>Toque aqui para importar</strong><br>
+        <span style="font-size:0.75rem;">Vários de uma vez</span>
+      </div>
+    </div>
+    <input type="file" id="input-reduzir" accept="image/*" multiple style="display:none" onchange="adicionarImagens(this.files, 'reduzir')">
+
+    <div id="grade-reduzir" class="grade-imagens"></div>
+
+    <div id="controles-reduzir" style="display:none;">
+      <div class="opcoes-grid">
+        <div class="opcao-item">
+          <label>📏 Largura máxima</label>
+          <select id="largura-reduzir">
+            <option value="400">400px (bem pequeno)</option>
+            <option value="600">600px (pequeno)</option>
+            <option value="800" selected>800px (médio)</option>
+            <option value="1200">1200px (grande)</option>
+          </select>
+        </div>
+        <div class="opcao-item">
+          <label>🎨 Qualidade</label>
+          <input type="range" id="qualidade-reduzir" min="20" max="90" value="65"
+            oninput="document.getElementById('val-qualidade-reduzir').textContent = this.value + '%'">
+          <div class="valor-range" id="val-qualidade-reduzir">65%</div>
+        </div>
+      </div>
+
+      <button class="btn btn-roxo" onclick="reduzirTodas()">📦 Reduzir todas</button>
+      <button class="btn btn-cinza" onclick="limparImagens('reduzir')">🗑️ Limpar</button>
+    </div>
+
+    <div id="resultado-reduzir" class="resultado-box">
+      <div class="resultado-info" id="info-reduzir"></div>
+      <div id="lista-reduzidas"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== ABA BASE64 ===== -->
+<div id="base64" class="secao">
+
+  <div class="instrucao">
+    💡 <strong>Como usar:</strong> Converte os prints em <strong>texto/código</strong> — aí você cola direto no chat da IA sem precisar mandar imagem!
+  </div>
+
+  <div class="card">
+    <div class="card-titulo">💻 Converter prints em código de texto</div>
+
+    <div class="zona-drop" id="zona-base64"
+      onclick="document.getElementById('input-base64').click()"
+      ondragover="event.preventDefault(); this.classList.add('arrastando')"
+      ondragleave="this.classList.remove('arrastando')"
+      ondrop="soltarArquivos(event, 'base64')">
+      <div class="zona-drop-icone">💻</div>
+      <div class="zona-drop-texto">
+        <strong>Toque aqui para importar</strong><br>
+        <span style="font-size:0.75rem;">Converte para texto que a IA entende</span>
+      </div>
+    </div>
+    <input type="file" id="input-base64" accept="image/*" multiple style="display:none" onchange="adicionarImagens(this.files, 'base64')">
+
+    <div id="grade-base64" class="grade-imagens"></div>
+
+    <div id="controles-base64" style="display:none;">
+      <div class="opcoes-grid">
+        <div class="opcao-item">
+          <label>📏 Reduzir antes</label>
+          <select id="largura-base64">
+            <option value="400" selected>400px (recomendado)</option>
+            <option value="600">600px</option>
+            <option value="original">Original (maior)</option>
+          </select>
+        </div>
+        <div class="opcao-item">
+          <label>🎨 Qualidade</label>
+          <input type="range" id="qualidade-base64" min="20" max="80" value="50"
+            oninput="document.getElementById('val-qualidade-base64').textContent = this.value + '%'">
+          <div class="valor-range" id="val-qualidade-base64">50%</div>
+        </div>
+      </div>
+
+      <button class="btn btn-roxo" onclick="converterBase64()">💻 Converter para código</button>
+      <button class="btn btn-cinza" onclick="limparImagens('base64')">🗑️ Limpar</button>
+    </div>
+
+    <div id="resultado-base64" class="resultado-box">
+      <div class="resultado-info" id="info-base64"></div>
+      <p style="font-size:0.82rem; color:#94a3b8; margin-bottom:8px;">
+        Cole esse texto inteiro no chat da IA — ela consegue ver as imagens assim:
+      </p>
+      <textarea id="texto-base64" readonly></textarea>
+      <div style="margin-top:8px;">
+        <button class="btn btn-verde" onclick="copiarBase64()">📋 Copiar tudo</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="rodape">Preparar Prints para IA · Monica AI · Novembro 2026</div>
+
+<script>
+// =============================================
+// DADOS
+// =============================================
+const dados = {
+  mosaico: [],
+  reduzir: [],
+  base64: []
+};
+
+// =============================================
+// ABAS
+// =============================================
+function trocarAba(id, el) {
+  document.querySelectorAll('.secao').forEach(s => s.classList.remove('visivel'));
+  document.querySelectorAll('.aba').forEach(a => a.classList.remove('ativa'));
+  document.getElementById(id).classList.add('visivel');
+  el.classList.add('ativa');
+}
+
+// =============================================
+// ADICIONAR IMAGENS
+// =============================================
+function adicionarImagens(files, aba) {
+  Array.from(files).forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      dados[aba].push({ nome: file.name, src: e.target.result, tamanho: file.size });
+      atualizarGrade(aba);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function soltarArquivos(event, aba) {
+  event.preventDefault();
+  document.getElementById('zona-' + aba).classList.remove('arrastando');
+  adicionarImagens(event.dataTransfer.files, aba);
+}
+
+// =============================================
+// ATUALIZAR GRADE VISUAL
+// =============================================
+function atualizarGrade(aba) {
+  const grade = document.getElementById('grade-' + aba);
+  const controles = document.getElementById('controles-' + aba);
+  grade.innerHTML = '';
+
+  dados[aba].forEach((img, i) => {
+    const div = document.createElement('div');
+    div.className = 'item-imagem';
+    div.innerHTML = `
+      <span class="numero">${i + 1}</span>
+      <img src="${img.src}" alt="${img.nome}">
+      <button class="remover" onclick="removerImagem('${aba}', ${i})">✕</button>
+      <div class="nome">${img.nome}</div>
+    `;
+    grade.appendChild(div);
+  });
+
+  controles.style.display = dados[aba].length > 0 ? 'block' : 'none';
+}
+
+function removerImagem(aba, index) {
+  dados[aba].splice(index, 1);
+  atualizarGrade(aba);
+}
+
+function limparImagens(aba) {
+  dados[aba] = [];
+  atualizarGrade(aba);
+  const res = document.getElementById('resultado-' + aba);
+  if (res) res.classList.remove('visivel');
+}
+
+// =============================================
+// GERAR MOSAICO
+// =============================================
+async function gerarMosaico() {
+  const imgs = dados.mosaico;
+  if (imgs.length === 0) { alert('Importe as imagens primeiro!'); return; }
+
+  const colunas = parseInt(document.getElementById('colunas-mosaico').value);
+  const larguraMax = parseInt(document.getElementById('largura-mosaico').value);
+  const qualidade = parseInt(document.getElementById('qualidade-mosaico').value) / 100;
+  const numerar = document.getElementById('numerar-mosaico').value === 'sim';
+
+  const progresso = document.getElementById('progresso-mosaico');
+  const barra = document.getElementById('barra-mosaico');
+  progresso.style.display = 'block';
+
+  // Carrega todas as imagens
+  const imgsCarregadas = await Promise.all(imgs.map((img, i) => {
+    return new Promise(resolve => {
+      const el = new Image();
+      el.onload = () => {
+        barra.style.width = ((i + 1) / imgs.length * 50) + '%';
+        resolve(el);
+      };
+      el.src = img.src;
+    });
+  }));
+
+  const larguraCelula = Math.floor(larguraMax / colunas);
+  const linhas = Math.ceil(imgs.length / colunas);
+
+  // Calcula alturas proporcionais
+  const alturas = imgsCarregadas.map(img => {
+    const ratio = img.naturalHeight / img.naturalWidth;
+    return Math.floor(larguraCelula * ratio);
+  });
+
+  // Calcula altura de cada linha
+  const alturasPorLinha = [];
+  for (let l = 0; l < linhas; l++) {
+    let maxAltura = 0;
+    for (let c = 0; c < colunas; c++) {
+      const idx = l * colunas + c;
+      if (idx < alturas.length) maxAltura = Math.max(maxAltura, alturas[idx]);
+    }
+    alturasPorLinha.push(maxAltura);
+  }
+
+  const alturaTotal = alturasPorLinha.reduce((a, b) => a + b, 0) + (linhas * 4);
+
+  const canvas = document.getElementById('canvas-mosaico');
+  canvas.width = larguraMax;
+  canvas.height = alturaTotal;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  let y = 0;
+  for (let l = 0; l < linhas; l++) {
+    for (let c = 0; c < colunas; c++) {
+      const idx = l * colunas + c;
+      if (idx >= imgsCarregadas.length) break;
+      const x = c * larguraCelula;
+      ctx.drawImage(imgsCarregadas[idx], x, y, larguraCelula, alturasPorLinha[l]);
+
+      if (numerar) {
+        ctx.fillStyle = 'rgba(124, 58, 237, 0.85)';
+        ctx.fillRect(x + 4, y + 4, 28, 28);
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(idx + 1, x + 10, y + 22);
+      }
+
+      barra.style.width = (50 + (idx + 1) / imgs.length * 50) + '%';
+    }
+    y += alturasPorLinha[l] + 4;
+  }
+
+  const dataUrl = canvas.toDataURL('image/jpeg', qualidade);
+  const tamanhoKB = Math.round(dataUrl.length * 0.75 / 1024);
+
+  document.getElementById('preview-mosaico').src = dataUrl;
+  document.getElementById('info-mosaico').innerHTML =
+    `✅ Mosaico gerado! <strong>${imgs.length} prints</strong> em 1 imagem · ${tamanhoKB} KB`;
+  document.getElementById('resultado-mosaico').classList.add('visivel');
+  progresso.style.display = 'none';
+}
+
+function baixarMosaico() {
+  const canvas = document.getElementById('canvas-mosaico');
+  const link = document.createElement('a');
+  link.download = 'prints-para-ia.jpg';
+  link.href = canvas.toDataURL('image/jpeg', 0.85);
+  link.click();
+}
+
+function copiarMosaicoBase64() {
+  const canvas = document.getElementById('canvas-mosaico');
+  const data = canvas.toDataURL('image/jpeg', 0.7);
+  const texto = `[IMAGEM COM ${dados.mosaico.length} PRINTS DO PROJETO]\ndata:image/jpeg;base64,${data.split(',')[1]}`;
+  navigator.clipboard.writeText(texto).then(() => {
+    alert('✅ Copiado! Cole no chat da IA.');
+  });
+}
+
+// =============================================
+// REDUZIR TODAS
+// =============================================
+async function reduzirTodas() {
+  const imgs = dados.reduzir;
+  if (imgs.length === 0) { alert('Importe as imagens primeiro!'); return; }
+
+  const larguraMax = document.getElementById('largura-reduzir').value;
+  const qualidade = parseInt(document.getElementById('qualidade-reduzir').value) / 100;
+  const lista = document.getElementById('lista-reduzidas');
+  lista.innerHTML = '';
+
+  let totalAntes = 0;
+  let totalDepois = 0;
+
+  for (let i = 0; i < imgs.length; i++) {
+    const img = imgs[i];
+    const resultado = await reduzirImagem(img.src, parseInt(larguraMax), qualidade);
+    const antesKB = Math.round(img.tamanho / 1024);
+    const depoisKB = Math.round(resultado.length * 0.75 / 1024);
+    totalAntes += antesKB;
+    totalDepois += depoisKB;
+
+    const div = document.createElement('div');
+    div.style.cssText = 'background:#1e293b;border-radius:10px;padding:10px;margin-bottom:8px;display:flex;gap:10px;align-items:center;';
+    div.innerHTML = `
+      <img src="${resultado}" style="width:60px;height:60px;object-fit:cover;border-radius:6px;">
+      <div style="flex:1;">
+        <div style="font-size:0.82rem;font-weight:bold;">${img.nome}</div>
+        <div style="font-size:0.78rem;color:#94a3b8;">${antesKB} KB → <span style="color:#86efac">${depoisKB} KB</span></div>
+      </div>
+      <button class="btn btn-verde" style="padding:8px 12px;font-size:0.8rem;" onclick="baixarImagem('${resultado}', '${img.nome}')">⬇️</button>
+    `;
+    lista.appendChild(div);
+  }
+
+  document.getElementById('info-reduzir').innerHTML =
+    `✅ ${imgs.length} imagem(ns) reduzida(s) · ${totalAntes} KB → <strong>${totalDepois} KB</strong> (economizou ${totalAntes - totalDepois} KB)`;
+  document.getElementById('resultado-reduzir').classList.add('visivel');
+}
+
+// =============================================
+// CONVERTER PARA BASE64/TEXTO
+// =============================================
+async function converterBase64() {
+  const imgs = dados.base64;
+  if (imgs.length === 0) { alert('Importe as imagens primeiro!'); return; }
+
+  const largura = document.getElementById('largura-base64').value;
+  const qualidade = parseInt(document.getElementById('qualidade-base64').value) / 100;
+
+  let texto = `Estou enviando ${imgs.length} print(s) do meu projeto para você analisar:\n\n`;
+
+  for (let i = 0; i < imgs.length; i++) {
+    const img = imgs[i];
+    let src = img.src;
+
+    if (largura !== 'original') {
+      src = await reduzirImagem(img.src, parseInt(largura), qualidade);
+    }
+
+    const base64 = src.split(',')[1];
+    const tipo = src.split(';')[0].split(':')[1];
+    const kb = Math.round(base64.length * 0.75 / 1024);
+
+    texto += `--- Print ${i + 1}: ${img.nome} (${kb} KB) ---\n`;
+    texto += `data:${tipo};base64,${base64}\n\n`;
+  }
+
+  texto += `\nPor favor, analise esses prints e me diga o que você vê.`;
+
+  document.getElementById('texto-base64').value = texto;
+  document.getElementById('info-base64').innerHTML =
+    `✅ ${imgs.length} print(s) convertido(s) em texto · ${Math.round(texto.length / 1024)} KB total`;
+  document.getElementById('resultado-base64').classList.add('visivel');
+}
+
+function copiarBase64() {
+  const texto = document.getElementById('texto-base64').value;
+  navigator.clipboard.writeText(texto).then(() => {
+    alert('✅ Copiado! Cole no chat da IA.');
+  }).catch(() => {
+    document.getElementById('texto-base64').select();
+    document.execCommand('copy');
+    alert('✅ Copiado!');
+  });
+}
+
+// =============================================
+// UTILITÁRIOS
+// =============================================
+function reduzirImagem(src, larguraMax, qualidade) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let w = img.naturalWidth;
+      let h = img.naturalHeight;
+      if (w > larguraMax) {
+        h = Math.floor(h * larguraMax / w);
+        w = larguraMax;
+      }
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', qualidade));
+    };
+    img.src = src;
+  });
+}
+
+function baixarImagem(src, nome) {
+  const link = document.createElement('a');
+  link.download = 'reduzida-' + nome.replace(/\.[^.]+$/, '') + '.jpg';
+  link.href = src;
+  link.click();
+}
+</script>
+
+</body>
+</html>
